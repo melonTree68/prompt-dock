@@ -40,7 +40,7 @@ description: 维护 ChatGPT Prompt Inserter 的 prompt insertion 功能时使用
 - composer 查找优先级包括 `#prompt-textarea`、`textarea[data-testid='prompt-textarea']`、含 Message placeholder 的 textarea、`contenteditable` 和 `div.ProseMirror[contenteditable='true']`。
 - 浮动按钮使用 composer 或其最近 `form` 的可见矩形定位；页面变化通过合并调度后的 `MutationObserver`、scroll、resize 重新定位。
 - textarea 使用 `setRangeText()` 插入并派发 `input` / `change`。
-- contenteditable 优先派发带 `text/plain` 的 synthetic paste，再回退到 `document.execCommand("insertText")`，最后回退到 Range 文本节点插入。
+- contenteditable 优先派发带 `text/plain` 的 synthetic paste；如果 paste 事件被 `preventDefault()`，视为页面已经接管插入，不再根据即时 DOM 内容执行回退。只有 paste 未被接管时，才回退到 `document.execCommand("insertText")`，最后回退到 Range 文本节点插入。
 - 插入文本固定为 `prompt.content + "\n\n"`，让光标停在 prompt 后的新空行。
 
 ## 调试流程
@@ -61,6 +61,7 @@ description: 维护 ChatGPT Prompt Inserter 的 prompt insertion 功能时使用
 
 - **按钮不出现**：先检查 ChatGPT 是否改了 composer DOM；更新 `findComposer()` 的 selector，并确认元素可见矩形不为 0。
 - **插入后 React 状态不同步**：优先检查是否触发了 `input` 事件；对 ProseMirror 类 composer，保留 paste 优先、`execCommand` 回退的策略。
+- **单击 prompt 后内容插入两遍**：ChatGPT 的 paste handler 可能先 `preventDefault()`，再异步更新 composer DOM。不要用短延时后的 DOM 内容判断 paste 是否成功；事件被 `preventDefault()` 即表示页面已接管，必须停止后续 `execCommand` / Range 回退，避免 paste 与回退各插入一次。
 - **主面板误提供插入能力**：主面板条目只能有 `Edit` 和 `Delete`，`Insert` 只能存在于 compact picker。
 - **Tampermonkey 存储不可用**：确认 metadata 中保留 `@grant GM_getValue` 和 `@grant GM_setValue`。
 - **页面导航后按钮位置错误**：确认 `MutationObserver`、scroll、resize 仍通过 `scheduleButtonPositionUpdate()` 调用 `updateButtonPosition()`。
