@@ -973,15 +973,12 @@
       setCaretAtEnd(element);
     }
 
-    const before = element.textContent || "";
     const pasteHandled = dispatchPaste(element, text);
+    if (pasteHandled) {
+      return;
+    }
 
     window.setTimeout(() => {
-      const afterPaste = element.textContent || "";
-      if (pasteHandled && afterPaste !== before) {
-        return;
-      }
-
       element.focus();
       if (!document.execCommand("insertText", false, text)) {
         const currentSelection = window.getSelection();
